@@ -37,6 +37,10 @@ The format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ### Forge 1.20.1 port
 
+- Fixed a server crash with MCA Reborn when its spawn queue reads trades from
+  a discarded conversion source whose Forge capabilities have been invalidated.
+  Trade generation falls back to the original listings, and portable NBT writes
+  skip unavailable Potential data without recreating a capability.
 - Fixed a ticking-entity crash when a zombie infects a villager after Forge has
   already invalidated the discarded villager's capabilities.
 - Added a Java 17 Forge module targeting Minecraft 1.20.1, Forge 47.4.23, and

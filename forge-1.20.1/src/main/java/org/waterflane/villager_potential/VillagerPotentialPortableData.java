@@ -20,9 +20,13 @@ public final class VillagerPotentialPortableData {
         if (!supported(entity)) {
             return;
         }
+        var stored = VillagerPotentialAttachments.findStored(entity);
+        if (stored.isEmpty()) {
+            return;
+        }
         VillagerPotentialAttachments.CODEC.encodeStart(
                         NbtOps.INSTANCE,
-                        VillagerPotentialAttachments.stored(entity)
+                        stored.orElseThrow()
                 )
                 .resultOrPartial(message ->
                         VillagerPotentialDiagnostics.persistence("portable encode", message))

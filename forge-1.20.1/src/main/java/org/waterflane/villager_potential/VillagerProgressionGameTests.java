@@ -153,6 +153,52 @@ public final class VillagerProgressionGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 40)
+    public static void discardedConversionSourceCanStillGenerateAndSaveOffers(GameTestHelper helper) {
+        Villager source = librarian(helper);
+        source.discard();
+        helper.assertTrue(source.isRemoved(), "conversion source was not discarded");
+        helper.assertTrue(VillagerPotentialAttachments.findStored(source).isEmpty(),
+                "discard did not invalidate the source capability");
+
+        // MCA SpawnQueue.tick copies the source offers after discarding it.
+        // Cover both trade-selection mixin hooks and the portable NBT mirror.
+        MerchantOffers offers = source.getOffers();
+        helper.assertTrue(!offers.isEmpty(), "original trade generation was canceled");
+        source.saveWithoutId(new CompoundTag());
+        helper.assertTrue(VillagerPotentialAttachments.findStored(source).isEmpty(),
+                "reading discarded offers resurrected a capability");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void missingCapabilityDoesNotBlockOriginalTradeGeneration(GameTestHelper helper) {
+        Villager source = librarian(helper);
+        source.invalidateCaps();
+        helper.assertTrue(!source.isRemoved(), "test requires a non-removed source");
+        helper.assertTrue(VillagerPotentialAttachments.findStored(source).isEmpty(),
+                "source capability was not invalidated");
+        helper.assertTrue(!source.getOffers().isEmpty(),
+                "missing capability blocked original trade generation");
+        CompoundTag portable = new CompoundTag();
+        VillagerPotentialPortableData.write(source, portable);
+        helper.assertTrue(!portable.contains(VillagerPotentialPortableData.ROOT_KEY),
+                "missing capability produced fabricated portable data");
+        source.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void liveVillagerStillRemembersGeneratedTrades(GameTestHelper helper) {
+        Villager villager = librarian(helper);
+        helper.assertTrue(!villager.getOffers().isEmpty(), "live villager generated no trades");
+        var state = VillagerPotentialAttachments.stored(villager);
+        helper.assertTrue(!state.aptitudes().isEmpty(), "live Potential was not initialized");
+        helper.assertTrue(!state.tradePaletteFor(LIBRARIAN).orElseThrow().activeTrades().isEmpty(),
+                "live villager stopped remembering generated trades");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 40)
     public static void legacyItemMetadataProducesStableTradeKeys(GameTestHelper helper) {
         ItemStack firstBook = new ItemStack(Items.ENCHANTED_BOOK);
         firstBook.enchant(Enchantments.UNBREAKING, 3);

@@ -59,6 +59,11 @@ public final class SpecializedTradeSelection {
             int requestedOfferCount
     ) {
         Objects.requireNonNull(villager, "villager");
+        // MCA's spawn queue reads offers after discarding its conversion source.
+        // Let the original trade generator serve that read without initializing Potential.
+        if (!VillagerPotentialAttachments.canProcessTrades(villager)) {
+            return false;
+        }
         VillagerProfession profession = villager.getVillagerData().getProfession();
         Optional<ProfessionId> portableProfession =
                 VillagerProfessionIds.tryFromMinecraft(profession);

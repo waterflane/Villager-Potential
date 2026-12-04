@@ -239,11 +239,20 @@ public final class VillagerPotentialAttachments {
     }
 
     static VillagerPotentialState stored(Entity entity) {
+        return findStored(entity).orElseThrow(() -> new IllegalStateException(
+                "Villager Potential capability is missing from " + entity
+        ));
+    }
+
+    /** Removed conversion sources can still be queried by other mods. */
+    static Optional<VillagerPotentialState> findStored(Entity entity) {
         return entity.getCapability(VillagerPotentialCapabilities.POTENTIAL)
-                .map(VillagerPotentialCapability::state)
-                .orElseThrow(() -> new IllegalStateException(
-                        "Villager Potential capability is missing from " + entity
-                ));
+                .resolve()
+                .map(VillagerPotentialCapability::state);
+    }
+
+    static boolean canProcessTrades(Villager villager) {
+        return !villager.isRemoved() && findStored(villager).isPresent();
     }
 
     static void store(Entity entity, VillagerPotentialState state) {
@@ -665,6 +674,9 @@ public final class VillagerPotentialAttachments {
             throw new IllegalArgumentException("firstGeneratedIndex is outside offers");
         }
         if (firstGeneratedIndex == offers.size()) {
+            return;
+        }
+        if (!canProcessTrades(villager)) {
             return;
         }
 
